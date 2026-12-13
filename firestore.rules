@@ -1,0 +1,398 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sahilhussain.5519@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOptionalString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isValidUserCreate(data) {
+      return data.keys().hasAll([
+          'username',
+          'usernameLower',
+          'collegeName',
+          'bcPoints',
+          'bci',
+          'verifiedInteractionsCount',
+          'finalBossDefeatsCount',
+          'isPublic',
+          'showRealName',
+          'showAvatar',
+          'allowFinalBossSelection',
+          'isAdmin',
+          'isSuspended',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'username',
+          'usernameLower',
+          'realName',
+          'collegeName',
+          'avatarUrl',
+          'bcPoints',
+          'bci',
+          'verifiedInteractionsCount',
+          'finalBossDefeatsCount',
+          'isPublic',
+          'showRealName',
+          'showAvatar',
+          'allowFinalBossSelection',
+          'isAdmin',
+          'isSuspended',
+          'suspensionReason',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.username is string
+        && data.username.size() >= 3
+        && data.username.size() <= 24
+        && data.username.matches('^[a-zA-Z0-9_]+$')
+        && data.usernameLower is string
+        && data.usernameLower.size() >= 3
+        && data.usernameLower.size() <= 24
+        && data.usernameLower != 'the_unknown'
+        && data.usernameLower != 'theunknown'
+        && data.collegeName is string
+        && data.collegeName.size() >= 2
+        && data.collegeName.size() <= 120
+        && (!('realName' in data) || isValidOptionalString(data.realName, 80))
+        && (!('avatarUrl' in data) || isValidOptionalString(data.avatarUrl, 500))
+        && (!('suspensionReason' in data) || data.suspensionReason == null)
+        && data.bcPoints is number && data.bcPoints == 0
+        && data.bci is number && data.bci == 0
+        && data.verifiedInteractionsCount is number && data.verifiedInteractionsCount == 0
+        && data.finalBossDefeatsCount is number && data.finalBossDefeatsCount == 0
+        && data.isPublic is bool
+        && data.showRealName is bool
+        && data.showAvatar is bool
+        && data.allowFinalBossSelection is bool
+        && data.isAdmin is bool && data.isAdmin == false
+        && data.isSuspended is bool && data.isSuspended == false
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserUpdate(data) {
+      return data.keys().hasAll([
+          'username',
+          'usernameLower',
+          'collegeName',
+          'bcPoints',
+          'bci',
+          'verifiedInteractionsCount',
+          'finalBossDefeatsCount',
+          'isPublic',
+          'showRealName',
+          'showAvatar',
+          'allowFinalBossSelection',
+          'isAdmin',
+          'isSuspended',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'username',
+          'usernameLower',
+          'realName',
+          'collegeName',
+          'avatarUrl',
+          'bcPoints',
+          'bci',
+          'verifiedInteractionsCount',
+          'finalBossDefeatsCount',
+          'isPublic',
+          'showRealName',
+          'showAvatar',
+          'allowFinalBossSelection',
+          'isAdmin',
+          'isSuspended',
+          'suspensionReason',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.collegeName is string
+        && data.collegeName.size() >= 2
+        && data.collegeName.size() <= 120
+        && (!('realName' in data) || isValidOptionalString(data.realName, 80))
+        && (!('avatarUrl' in data) || isValidOptionalString(data.avatarUrl, 500))
+        && data.isPublic is bool
+        && data.showRealName is bool
+        && data.showAvatar is bool
+        && data.allowFinalBossSelection is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPrivateInfo(data) {
+      return data.keys().hasAll(['email', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'updatedAt'])
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUsernameReservation(data) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'createdAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function isValidNotificationUpdate(data) {
+      return data.keys().hasAll(['userId', 'type', 'title', 'message', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'type', 'title', 'message', 'relatedEntityId', 'isRead', 'createdAt'])
+        && data.isRead is bool
+        && data.userId == existing().userId
+        && data.createdAt == existing().createdAt;
+    }
+
+    // 1. Users Collection (Public-safe profiles; PII isolated in subcollection)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (
+        isOwner(userId)
+        || isAdmin()
+        || (existing().isPublic == true && existing().isSuspended == false)
+      );
+
+      allow list: if isAdmin() || (
+        existing().isPublic == true && existing().isSuspended == false
+      );
+
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserCreate(incoming());
+
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserUpdate(incoming())
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().username == existing().username
+            && incoming().usernameLower == existing().usernameLower
+            && incoming().bcPoints == existing().bcPoints
+            && incoming().bci == existing().bci
+            && incoming().verifiedInteractionsCount == existing().verifiedInteractionsCount
+            && incoming().finalBossDefeatsCount == existing().finalBossDefeatsCount
+            && incoming().isAdmin == existing().isAdmin
+            && incoming().isSuspended == existing().isSuspended
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'collegeName',
+              'realName',
+              'avatarUrl',
+              'isPublic',
+              'showRealName',
+              'showAvatar',
+              'allowFinalBossSelection',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+
+      // Strictly isolated PII subcollection
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create, update: if isValidId(userId)
+          && docId == 'info'
+          && isVerifiedUser()
+          && (isOwner(userId) || isAdmin())
+          && isValidPrivateInfo(incoming());
+        allow delete: if false;
+      }
+    }
+
+    // Unique Username Reservation Registry
+    match /usernames/{usernameLower} {
+      allow get: if isValidId(usernameLower);
+      allow list: if false;
+      allow create: if isValidId(usernameLower)
+        && usernameLower.size() >= 3
+        && usernameLower.size() <= 24
+        && usernameLower != 'the_unknown'
+        && usernameLower != 'theunknown'
+        && isVerifiedUser()
+        && isValidUsernameReservation(incoming());
+      allow update, delete: if false;
+    }
+
+    // 2. Admins Registry (Server / Bootstrapped Admin only)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // 3. Interaction Requests (Participants read-only; mutations strictly via Vercel Serverless API / Admin SDK)
+    match /interactionRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (
+        existing().senderId == request.auth.uid
+        || existing().receiverId == request.auth.uid
+        || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().senderId == request.auth.uid
+        || existing().receiverId == request.auth.uid
+        || isAdmin()
+      );
+      allow write: if false;
+    }
+
+    // 4. Point Transactions (Immutable ledger; owner/admin read, Server Admin SDK write)
+    match /pointTransactions/{txId} {
+      allow get: if isValidId(txId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow write: if false;
+    }
+
+    // 5. Final Boss Selections (Owner/target/admin read; Server API enforces cooldown & opt-out)
+    match /finalBossSelections/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (
+        isOwner(userId) || existing().bossId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid
+        || existing().bossId == request.auth.uid
+        || isAdmin()
+      );
+      allow write: if false;
+    }
+
+    // 6. Final Boss Reward Claims (Server Admin SDK only)
+    match /finalBossRewardClaims/{claimId} {
+      allow get, list: if isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow write: if false;
+    }
+
+    // 7. Achievements Catalog & User Unlocks
+    match /achievements/{achievementId} {
+      allow get: if isValidId(achievementId);
+      allow list: if true;
+      allow write: if false;
+    }
+
+    match /userAchievements/{docId} {
+      allow get: if isValidId(docId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow write: if false;
+    }
+
+    // 8. Notifications (Owner read & mark isRead only; Server Admin SDK create)
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow update: if isValidId(notificationId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid
+        && isValidNotificationUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow create, delete: if false;
+    }
+
+    // 9. Mystery Hunt, Secret, QR Tokens, Clues & Announcements
+    match /mysteryHunt/{huntId} {
+      allow get: if isValidId(huntId);
+      allow list: if true;
+      allow write: if false;
+    }
+
+    match /mysteryHuntSecret/{docId} {
+      allow read, write: if false;
+    }
+
+    match /mysteryQrTokens/{tokenId} {
+      allow read, write: if false;
+    }
+
+    match /mysteryClues/{clueId} {
+      allow get: if isValidId(clueId);
+      allow list: if true;
+      allow write: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow write: if false;
+    }
+
+    // 10. User Blocks & Reports (Owner-scoped reads; Server Admin SDK write)
+    match /userBlocks/{blockId} {
+      allow get: if isValidId(blockId) && isSignedIn() && existing().blockerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().blockerId == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /userReports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (
+        existing().reporterId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().reporterId == request.auth.uid || isAdmin()
+      );
+      allow write: if false;
+    }
+
+    // Startup connection check path
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

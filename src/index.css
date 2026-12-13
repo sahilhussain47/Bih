@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-primary: #090914;
+    --bg-secondary: #121225;
+    --bg-card: #19192F;
+    --accent-purple: #8B5CF6;
+    --accent-pink: #EC4899;
+    --accent-blue: #38BDF8;
+    --accent-gold: #FACC15;
+    --text-main: #F8FAFC;
+    --text-muted: #A1A1AA;
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: var(--bg-primary);
+    color: var(--text-main);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle ambient canvas glow without heavy clutter */
+.ambient-arena-bg {
+  background-color: #090914;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(139, 92, 246, 0.14), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(56, 189, 248, 0.10), transparent 70%);
+}
+
+.glass-surface {
+  background: rgba(25, 25, 47, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.surface-card {
+  background-color: #19192F;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.surface-elevated {
+  background-color: #121225;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* Glitch keyframes strictly for THE UNKNOWN mystery legend */
+@keyframes unknown-glitch {
+  0%, 92%, 100% {
+    transform: translate3d(0, 0, 0);
+    filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.45));
+  }
+  94% {
+    transform: translate3d(-1.5px, 0.5px, 0);
+    filter: drop-shadow(2px 0 0 rgba(236, 72, 153, 0.7));
+  }
+  96% {
+    transform: translate3d(1.5px, -0.5px, 0);
+    filter: drop-shadow(-2px 0 0 rgba(56, 189, 248, 0.7));
+  }
+  98% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.unknown-glitch {
+  animation: unknown-glitch 5s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unknown-glitch {
+    animation: none;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

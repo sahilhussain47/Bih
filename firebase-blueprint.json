@@ -1,0 +1,359 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe campus player profile and server-computed BCI statistics.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[a-zA-Z0-9_]+$" },
+        "usernameLower": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "realName": { "type": "string", "maxLength": 80 },
+        "collegeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "bcPoints": { "type": "number" },
+        "bci": { "type": "number" },
+        "verifiedInteractionsCount": { "type": "number" },
+        "finalBossDefeatsCount": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "showRealName": { "type": "boolean" },
+        "showAvatar": { "type": "boolean" },
+        "allowFinalBossSelection": { "type": "boolean" },
+        "isAdmin": { "type": "boolean" },
+        "isSuspended": { "type": "boolean" },
+        "suspensionReason": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "username",
+        "usernameLower",
+        "collegeName",
+        "bcPoints",
+        "bci",
+        "verifiedInteractionsCount",
+        "finalBossDefeatsCount",
+        "isPublic",
+        "showRealName",
+        "showAvatar",
+        "allowFinalBossSelection",
+        "isAdmin",
+        "isSuspended",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated PII document containing the user's email address.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "updatedAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Unique lowercase username reservation document enforcing uniqueness.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator marker document.",
+      "type": "object",
+      "properties": {
+        "grantedAt": { "type": "string", "format": "date-time" },
+        "grantedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["grantedAt", "grantedBy"]
+    },
+    "InteractionRequest": {
+      "title": "InteractionRequest",
+      "description": "Two-way interaction verification request managed via Cloud Functions.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "maxLength": 128 },
+        "receiverId": { "type": "string", "maxLength": 128 },
+        "senderUsername": { "type": "string", "maxLength": 24 },
+        "receiverUsername": { "type": "string", "maxLength": 24 },
+        "senderAvatar": { "type": "string", "maxLength": 500 },
+        "receiverAvatar": { "type": "string", "maxLength": 500 },
+        "pairKey": { "type": "string", "maxLength": 260 },
+        "status": { "type": "string", "enum": ["PENDING", "VERIFIED", "DECLINED", "CANCELLED"] },
+        "isFinalBossAttempt": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 200 },
+        "senderPointsAwarded": { "type": "number" },
+        "receiverPointsAwarded": { "type": "number" },
+        "respondedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "senderId",
+        "receiverId",
+        "senderUsername",
+        "receiverUsername",
+        "pairKey",
+        "status",
+        "isFinalBossAttempt",
+        "senderPointsAwarded",
+        "receiverPointsAwarded",
+        "createdAt"
+      ]
+    },
+    "PointTransaction": {
+      "title": "PointTransaction",
+      "description": "Immutable server-side BC point ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "reason": { "type": "string", "enum": ["INTERACTION", "FINAL_BOSS_DEFEAT", "MYSTERY_HUNT", "ADMIN_ADJUSTMENT"] },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "reason", "createdAt"]
+    },
+    "FinalBossSelection": {
+      "title": "FinalBossSelection",
+      "description": "Player's active or defeated Final Boss target.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "bossId": { "type": "string", "maxLength": 128 },
+        "bossUsername": { "type": "string", "maxLength": 24 },
+        "bossCollege": { "type": "string", "maxLength": 120 },
+        "bossAvatar": { "type": "string", "maxLength": 500 },
+        "bossBci": { "type": "number" },
+        "status": { "type": "string", "enum": ["NOT_DEFEATED", "DEFEATED"] },
+        "defeatedAt": { "type": "string", "format": "date-time" },
+        "lastChangedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bossId", "bossUsername", "bossCollege", "bossBci", "status", "lastChangedAt", "createdAt"]
+    },
+    "FinalBossRewardClaim": {
+      "title": "FinalBossRewardClaim",
+      "description": "Prevents repeat +100 BC rewards for the same user-boss pair.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "bossId": { "type": "string", "maxLength": 128 },
+        "claimedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bossId", "claimedAt"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Achievement badge definition.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "iconName": { "type": "string", "maxLength": 40 },
+        "targetCount": { "type": "number" },
+        "rarity": { "type": "string", "enum": ["COMMON", "RARE", "EPIC", "LEGENDARY"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "iconName", "targetCount", "rarity", "createdAt"]
+    },
+    "UserAchievement": {
+      "title": "UserAchievement",
+      "description": "Unlocked achievement badge for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "achievementId": { "type": "string", "maxLength": 64 },
+        "unlockedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "achievementId", "unlockedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Real-time user notification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 400 },
+        "relatedEntityId": { "type": "string", "maxLength": 128 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "title", "message", "isRead", "createdAt"]
+    },
+    "MysteryHunt": {
+      "title": "MysteryHunt",
+      "description": "Public season metadata for the Mystery Hunt.",
+      "type": "object",
+      "properties": {
+        "seasonTitle": { "type": "string", "maxLength": 120 },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seasonTitle", "isActive", "updatedAt"]
+    },
+    "MysteryHuntSecret": {
+      "title": "MysteryHuntSecret",
+      "description": "Server-only designation of the hidden THE UNKNOWN volunteer.",
+      "type": "object",
+      "properties": {
+        "unknownUserId": { "type": "string", "maxLength": 128 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedBy", "updatedAt"]
+    },
+    "MysteryQrToken": {
+      "title": "MysteryQrToken",
+      "description": "Expiring single-use hashed QR token for THE UNKNOWN encounter verification.",
+      "type": "object",
+      "properties": {
+        "tokenHash": { "type": "string", "maxLength": 128 },
+        "unknownUserId": { "type": "string", "maxLength": 128 },
+        "hunterUserId": { "type": "string", "maxLength": 128 },
+        "hunterUsername": { "type": "string", "maxLength": 24 },
+        "hunterCollege": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["ACTIVE", "PENDING_CONFIRM", "CONFIRMED", "EXPIRED"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "confirmedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tokenHash", "unknownUserId", "status", "expiresAt", "createdAt"]
+    },
+    "MysteryClue": {
+      "title": "MysteryClue",
+      "description": "Admin-published clue for the campus Mystery Hunt.",
+      "type": "object",
+      "properties": {
+        "huntId": { "type": "string", "maxLength": 64 },
+        "clueNumber": { "type": "number" },
+        "title": { "type": "string", "maxLength": 120 },
+        "content": { "type": "string", "maxLength": 500 },
+        "publishedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["huntId", "clueNumber", "title", "content", "publishedBy", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Campus-wide broadcast announcement from admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "createdBy", "createdAt"]
+    },
+    "UserBlock": {
+      "title": "UserBlock",
+      "description": "User-to-user block record preventing interaction requests.",
+      "type": "object",
+      "properties": {
+        "blockerId": { "type": "string", "maxLength": 128 },
+        "blockedId": { "type": "string", "maxLength": 128 },
+        "blockedUsername": { "type": "string", "maxLength": 24 },
+        "blockedCollege": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockerId", "blockedId", "blockedUsername", "blockedCollege", "createdAt"]
+    },
+    "UserReport": {
+      "title": "UserReport",
+      "description": "Abuse or farming report reviewed by administrators.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string", "maxLength": 128 },
+        "reportedUserId": { "type": "string", "maxLength": 128 },
+        "reportedUsername": { "type": "string", "maxLength": 24 },
+        "interactionRequestId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED", "DISMISSED"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "reportedUserId", "reportedUsername", "reason", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe player profiles and server-computed BCI scores."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strictly isolated PII (email) readable only by the owner or admins."
+    },
+    "/usernames/{usernameLower}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Atomic unique username registry."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator access markers."
+    },
+    "/interactionRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/InteractionRequest" },
+      "description": "Interaction verification requests between two students."
+    },
+    "/pointTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/PointTransaction" },
+      "description": "Immutable BC point transaction ledger."
+    },
+    "/finalBossSelections/{userId}": {
+      "schema": { "$ref": "#/entities/FinalBossSelection" },
+      "description": "Each user's chosen Final Boss target."
+    },
+    "/finalBossRewardClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/FinalBossRewardClaim" },
+      "description": "Unique claim guard preventing duplicate Final Boss rewards."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "Global achievement catalog."
+    },
+    "/userAchievements/{docId}": {
+      "schema": { "$ref": "#/entities/UserAchievement" },
+      "description": "Achievements unlocked by individual users."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Private real-time notifications for a user."
+    },
+    "/mysteryHunt/{huntId}": {
+      "schema": { "$ref": "#/entities/MysteryHunt" },
+      "description": "Public Mystery Hunt season status."
+    },
+    "/mysteryHuntSecret/{docId}": {
+      "schema": { "$ref": "#/entities/MysteryHuntSecret" },
+      "description": "Server-only identity of THE UNKNOWN."
+    },
+    "/mysteryQrTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/MysteryQrToken" },
+      "description": "Hashed expiring QR encounter tokens."
+    },
+    "/mysteryClues/{clueId}": {
+      "schema": { "$ref": "#/entities/MysteryClue" },
+      "description": "Public Mystery Hunt clues."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Campus broadcast announcements."
+    },
+    "/userBlocks/{blockId}": {
+      "schema": { "$ref": "#/entities/UserBlock" },
+      "description": "User block relationships."
+    },
+    "/userReports/{reportId}": {
+      "schema": { "$ref": "#/entities/UserReport" },
+      "description": "Abuse reports for admin review."
+    }
+  }
+}

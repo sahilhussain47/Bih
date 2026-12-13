@@ -1,0 +1,6 @@
+{
+  "name": "BisCasHer",
+  "description": "Your Campus. Your Game. Your BCI. A competitive college-campus social interaction game powered by the BisCashing Index.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
